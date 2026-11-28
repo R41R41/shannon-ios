@@ -3,6 +3,10 @@ import type { BodyObservation } from '../../contracts/bodyControlContract.js';
 import { carriedItemCounts, countMatching, type ItemCounts } from './minecraftItems.js';
 import { fullArmor } from './minecraftStage.js';
 import { mobWords } from './minecraftLiveWords.js';
+import { OWN_BED_BLAST } from './minecraftLlmcHealth.js';
+
+/** A `surprised` moment's `cause` when the blow was the blast of her own bed (minecraftSceneLine says it as that). */
+export const OWN_BLAST_CAUSE = 'own_bed';
 
 /**
  * The moments worth a word, read from her body's frames (session dc-live; `SHANNON_MINECRAFT_LIVE`). A frame already carries all of it
@@ -92,6 +96,21 @@ interface Reading {
   counts: ItemCounts; structures: Map<string, number | null>; diamondOre: number; lavaEscapes: number; blaze: boolean; dragon: boolean;
   crystals: number | null; armor: boolean; lavaDistance: number | null;
   threats: Threat[]; players: number[]; place: string;
+  /** When the body last named a blow the blast of its own bed (its `state.combat.recentHits`), or null. */
+  ownBlastAt: number | null;
+}
+
+/** A sudden blow within this of the body's own bed blast is that blast (the body names it a moment after the fall of health). */
+const OWN_BLAST_MOMENT_MS = 3_000;
+
+function ownBlastAt(observation: BodyObservation): number | null {
+  const hits = list(record(observation.state.combat)?.recentHits);
+  const times = hits.flatMap(hit => {
+    if (hit.attackerType !== OWN_BED_BLAST) return [];
+    const at = typeof hit.at === 'string' ? Date.parse(hit.at) : finite(hit.at);
+    return at === null || Number.isNaN(at) ? [] : [at];
+  });
+  return times.length ? Math.max(...times) : null;
 }
 
 /** The hostiles of a frame within 24 m, the nearest first (the body's own threats list: a hostile with rock all round it has `reach` false). */
@@ -137,7 +156,7 @@ function read(observation: BodyObservation, at: number): Reading {
     dimension: dimensionOfWorld(world, observation.facts), tick: dayTick(world), at, counts, structures: mapStructures(world.mapSummary),
     diamondOre: mapDiamondCount(world.mapSummary), lavaEscapes: lava, blaze: named('blaze', 32).length > 0, dragon: named('ender_dragon', 128).length > 0,
     crystals: crystals > 0 ? crystals : null, armor: fullArmor(counts), lavaDistance: mapLavaDistance(world.mapSummary),
-    threats: readThreats(world), players: readPlayers(world), place: placeWords(world.biome) };
+    threats: readThreats(world), players: readPlayers(world), place: placeWords(world.biome), ownBlastAt: ownBlastAt(observation) };
 }
 
 /**
@@ -221,7 +240,11 @@ export function createMomentDetector(options: { wanted?: () => ReadonlyMap<strin
     else if (fight.calmSince === null) fight.calmSince = at;
     if (!armed.attack && fight.calmSince !== null && at - fight.calmSince >= 20_000) armed.attack = true;
     // A blow of five or more at once with no hostile at her: a fall, a fire, an arrow from far.
-    if (lost >= 5 && hurtFrom.length === 0) out.push(make('surprised', at, { amount: Math.round(lost), health: Math.round(now.health ?? 0) }));
+    // The blast of her own bed (the dragonbed MOD's, 11/29) is a blow she gave herself on purpose: run 27 said "something hurt me".
+    if (lost >= 5 && hurtFrom.length === 0) {
+      const own = now.ownBlastAt !== null && Math.abs(now.at - now.ownBlastAt) <= OWN_BLAST_MOMENT_MS;
+      out.push(make('surprised', at, { amount: Math.round(lost), health: Math.round(now.health ?? 0), ...(own ? { cause: OWN_BLAST_CAUSE } : {}) }));
+    }
     const creeper = now.threats.find(threat => threat.name === 'creeper' && threat.reach && (threat.distance <= 3.5 || (threat.lit && threat.distance <= 6)));
     if (creeper && armed.scare) {
       armed.scare = false;

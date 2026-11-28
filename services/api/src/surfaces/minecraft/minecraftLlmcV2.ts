@@ -111,8 +111,11 @@ function planWords(tool: FcaToolDefinition): FcaToolDefinition {
   for (const [from, to] of PLAN_WORDS) description = description.replace(from, () => to);
   return { ...tool, description: `${description}${WHERE_DIMENSION}` };
 }
+// Run 27 (11/29): the head waited six minutes for boss.verified to show true, which it is only checked (and shown) when fca_complete is called.
 const DRAGON_PLAIN = '完了の証明は、体がエンドラの死を見届けたことだけ（条件 witnessed-dragon: 体の記録 mc.goal-evidence の boss.verified が true。'
-  + 'あなたが呼ぶ道具ではない）。計画の節が済んだ・完了を要求した・自分で報告した、だけでは完了にならない。';
+  + 'あなたが呼ぶ道具ではない）。この記録は fca_complete を出した時に確かめられ、それまでここには出てこない（待っても見えない）。'
+  + '竜の体力が 0・エンドに竜がもういない・ベッド爆破の予約が「竜が倒れた」で終わった、のどれかを見たら、すぐ fca_complete を出す。記録が足りなければ理由つきで断られる。'
+  + '計画の節が済んだ・人に言われた・自分で報告した、だけでは完了にならない。';
 /** The progress as the model reads it: with the dragon's binding (`minecraftGoalBinding`, unchanged), one plain sentence of what
  * proves completion. */
 export function progressWithPlain(progress: unknown): unknown {

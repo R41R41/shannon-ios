@@ -30,6 +30,12 @@ export const FACT_WINDOW_MS = 10_000;
 export const HIT_BY_METERS = 6;
 
 export const HITS_KEPT = 16;
+/**
+ * The body's `attackerType` for the blast of its own bed, laid and woken by the dragonbed MOD on its booking (body `hitRecord.ts`, 11/29).
+ * Run 27 read it as `environment` and said she was hurt by something she could not see.
+ */
+export const OWN_BED_BLAST = 'own_bed_explosion';
+export const OWN_BED_BLAST_WORDS = '自分のベッドの爆発（竜をねらって自分で起こした爆発の反動）';
 
 export type Rec = Record<string, unknown>;
 
@@ -180,6 +186,8 @@ export function createHitWatch(now: () => number = Date.now) {
       if (life !== undefined && Number.isSafeInteger(entry.life) && entry.life !== life) return [];
       const kind = typeof entry.attackerType === 'string' && entry.attackerType ? entry.attackerType : null,
         id = Number.isInteger(entry.attackerId) ? (entry.attackerId as number) : null;
+      // The body's own bed blast (11/29, run 27): said as what it is, not as an inner name the head could read as an enemy.
+      if (kind === OWN_BED_BLAST) return [{ at, amount: damage, by: OWN_BED_BLAST_WORDS }];
       return [{ at, amount: damage, by: kind ? `${kind}${id !== null ? ` #${id}` : ''}` : id !== null ? `#${id}` : null }];
     });
   };

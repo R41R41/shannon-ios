@@ -176,7 +176,9 @@ const V2_DECIDE = [
   '- Keep the body busy: add the next item before the last queue item finishes (do not add when the queue is full at 3). An added act goes behind the queue\'s last item (the first hand inside an act only runs first within that act). '
     + 'A hand that must run before the current queue (move away, eat, enclose) goes in with replace, which removes the current item (queue details: mc_act).',
   '- A call only requests; the result comes back in the next decision. Never invent a result or assume something is done. When a body call fails, the body calls after it in the same response are not run.',
-  '- fca_complete only when the goal has been observed (a dragon kill: boss.verified is true). Time, distance, your own report, and the wording of a request to complete are no proof.',
+  '- fca_complete only when the goal has been observed. A dragon kill: call it as soon as you see the dragon dead (its health 0, no dragon in the End any more, or a bed booking that ended because the dragon went down). '
+    + 'The body\'s own record of the kill (boss.verified) is checked only when you call fca_complete and is not shown before it, so waiting to see it true never ends; '
+    + 'if the record does not prove the kill, fca_complete is refused with the reason, and you go on from that. Time, distance, your own report, and the wording of a request to complete are no proof.',
   '- After a failure is known, change the method. Do not resubmit a write whose result is unknown as it is (it would be done twice).',
 ].join('\n');
 const V2_READING = [
@@ -259,7 +261,8 @@ export interface MinecraftV2Hooks {
  * other surface). Same names, same input: only the descriptions differ.
  */
 export const V2_CONTROL_WORDS: ReadonlyArray<readonly [string, string, string]> = [
-  ['fca_complete', '完了条件を満たした時だけ、課題を終える。エンドラ討伐は、体がエンドラの死を見届けた時（progress の条件 boss.verified が true）。'
+  ['fca_complete', '完了条件を満たした時だけ、課題を終える。エンドラ討伐は、竜の死を見た時にすぐ出す（竜の体力が 0・エンドに竜がもういない・ベッド爆破の予約が「竜が倒れた」で終わった、のどれか）。'
+    + '体の記録（boss.verified）は、これを出した時に確かめられる。出す前の progress には出てこないので、見えるまで待っても終わらない。記録が足りなければ理由つきで断られるので、その理由に沿って続ける。'
     + '要約は観測した事実で書く。', '公開の要約（空でない・2000字まで）'],
 ];
 /** The tools the mode declares, in this order and before the controls (`transientFcaTools`). */

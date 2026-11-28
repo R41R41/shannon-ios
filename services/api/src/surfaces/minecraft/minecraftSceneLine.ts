@@ -1,6 +1,7 @@
 import { liveFactLine, liveGroupOf, liveIsReaction, type LiveMoment, type LiveMomentKind } from '@shannon/mind';
 import { LIVE_LINE_LABEL, LIVE_LINE_QUOTES, LIVE_LINE_FORBIDDEN } from './minecraftLiveWriter.js';
 import { sceneLines, type LiveScene } from './minecraftLiveScene.js';
+import { OWN_BLAST_CAUSE } from './minecraftMoments.js';
 
 /**
  * Her voice for what happens to her (a hit, a scare, a fall, getting away, winning, coming back, the view, a person near, hunger, the
@@ -44,6 +45,15 @@ const GUIDES: Readonly<Partial<Record<LiveMomentKind, Guide>>> = Object.freeze({
 });
 
 /**
+ * A sudden blow that was the blast of her own bed (11/29): she set it off at the dragon herself, so it is not a surprise from nowhere.
+ * Run 27 was told "the cause is not known" and said something had hurt her.
+ */
+const OWN_BLAST_GUIDE: Guide = Object.freeze({
+  sound: '竜をねらって、自分でベッドを爆発させた。その爆発の反動を自分も受けた。ねらいどおりの手ごたえと、ちょっと痛い声。原因は分かっているので、「何か」や敵のせいにしない。',
+  feelings: ['手ごたえ', 'いたた', 'やった', 'もう一発'],
+});
+
+/**
  * The fact line of a moment as the voice is told it: the same fact as `liveFactLine`, but without the numbers of her health (she is told how
  * it stands in the scene, in words): a model given "17 of 20" says 17.
  */
@@ -52,7 +62,9 @@ export function sceneFactLine(moment: LiveMoment): string {
   switch (moment.kind) {
     case 'attacked': return `${from ? `${from}${Number(f.count) > 1 ? 'たち' : ''}に` : '敵に'}襲われはじめた。`;
     case 'near_death': return `体力がほとんど残っていない（${from ? `${from}に襲われている` : '危ない状態'}）。`;
-    case 'surprised': return '急にダメージを受けた（原因は分からない）。';
+    case 'surprised': return f.cause === OWN_BLAST_CAUSE
+      ? '竜をねらって自分で起こしたベッドの爆発が、自分にも当たった（自分でやった攻撃の反動で、敵にやられたのではない）。'
+      : '急にダメージを受けた（原因は分からない）。';
     case 'got_away': return '襲ってきた敵から離れて、もう近くにはいない。';
     default: return liveFactLine(moment);
   }
@@ -104,7 +116,7 @@ export function sceneLineRules(voice: boolean): string {
 }
 
 export function sceneLinePrompt(input: SceneLineInput): { system: string; message: string } {
-  const { main } = input, guide = GUIDES[main.kind];
+  const { main } = input, guide = main.kind === 'surprised' && main.facts.cause === OWN_BLAST_CAUSE ? OWN_BLAST_GUIDE : GUIDES[main.kind];
   const reaction = liveIsReaction(main.kind) || main.kind === 'near_death' || main.kind === 'died' || liveGroupOf(main.kind) === 'danger';
   const limit = input.voice ? SCENE_LINE_LIMITS[reaction ? 'reactionVoice' : 'calmVoice'] : SCENE_LINE_LIMITS[reaction ? 'reactionText' : 'calmText'];
   const least = reaction ? 4 : 8, sentences = reaction ? '1文' : '1〜2文';
