@@ -34,5 +34,7 @@
  *   real). The text measures 11,306, the cap 11,310.
  * - 11/28 (the body says its footing in plain words, `足元の床: …。敵に押されると落ちる` for `足場: …。押されたら落ちる`, because 足場 also means the blocks she puts down): the always text names that
  *   sentence in a few places and each is two characters longer (about 3 llmc, about 2 real). The text measures 11,313, the cap 11,320.
+ * - 11/29 (the 27th end-dragon run: the dragon died and the head waited six minutes for boss.verified to show true, which is checked and shown only when fca_complete is called): the fca_complete
+ *   rule says to call it as soon as the dragon is seen dead, and that a record that does not prove the kill refuses it with the reason (about 32 llmc, about 15 real). The text measures 11,345, the cap 11,350.
  */
-export const ALWAYS_TEXT_CAP_LLMC = 11_320;
+export const ALWAYS_TEXT_CAP_LLMC = 11_350;
