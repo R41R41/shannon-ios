@@ -22,6 +22,8 @@ export interface LiveTaskInfo {
   goal: string;
   /** `owner_request` or `own_time` and the like: whether the goal is the owner's matter. */
   origin: string;
+  /** An operator's test run (its title begins with OPERATOR_TITLE_PREFIX): no monologue while it works (11/29). */
+  quiet?: boolean;
   createdAtMs: number;
   bodyId: string | null;
   netherReached: boolean | null;
@@ -312,6 +314,8 @@ eplying, heard). */
 
   /** She is in danger now (the newest frame): a moment that comes then weighs more. */
   inDanger(): boolean { return this.danger; }
+  /** The task at work is an operator's test run: the commentary speaks only what is needed. */
+  quietTask(): boolean { return this.activeTask()?.info.quiet === true; }
 
   /** The newest moments, oldest first. */
   recentMoments(): readonly LiveMoment[] { return this.moments; }

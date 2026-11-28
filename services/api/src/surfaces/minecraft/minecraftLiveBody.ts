@@ -4,6 +4,7 @@ import type { BodyPlanView } from '../../contracts/bodyControlContract.js';
 import type { MinecraftControl } from './minecraftControl.js';
 import type { MinecraftLiveSink } from './minecraftLive.js';
 import { workingNode } from './minecraftLlmcNode.js';
+import { OPERATOR_TITLE_PREFIX } from '../../contracts/operatorContract.js';
 import { minecraftMilestones } from './minecraftReflexAdapter.js';
 
 /**
@@ -75,6 +76,7 @@ export function withMinecraftLive<Made extends { body: FcaBodyLifecycle }>(made:
     context() {
       const value = inner.context();
       told(() => live.begin({ taskId: step.taskId, scopeKey: step.scopeKey, goal: step.snapshot.task.goal.slice(0, 120), origin: step.snapshot.task.origin,
+        quiet: String(step.snapshot.task.title ?? '').startsWith(OPERATOR_TITLE_PREFIX),
         createdAtMs: Date.parse(step.snapshot.task.createdAt),
         bodyId: control.store.body(step.taskId) ?? (control.available().length === 1 ? control.available()[0]! : null),
         netherReached: nether, ...(parts.phase ? { phase: parts.phase } : {}),

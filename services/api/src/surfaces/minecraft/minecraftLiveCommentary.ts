@@ -65,6 +65,8 @@ export interface LiveCommentaryParts {
     conversation(): { replying: boolean; sinceHumanMilliseconds: number | null };
     /** What she is doing now as a moment, when she is at work (asked only when she has been quiet for a while); null otherwise (absent: nothing tells). */
     working?(quietSeconds: number): LiveMoment | null;
+    /** The task at work is an operator's test run (absent: nothing tells): she speaks only what is needed, as if the owner chose so. */
+    quietTask?(): boolean;
   };
   outbox: Pick<LiveSpeechOutbox, 'enqueue' | 'onEnd' | 'room'> & Partial<Pick<LiveSpeechOutbox, 'withdraw'>>;
   /** The line for these moments in her voice, or null when she has none; may throw (the moment is then dropped). */
@@ -215,7 +217,12 @@ export class LiveCommentary {
   /** How she speaks now, as the body told it (a body that does not tell: chatty at a normal rate). */
   private speech(): { mode: SpeechMode; rate: SpeechRate } {
     const body = this.parts.outbox.room();
-    return { mode: isSpeechMode(body?.speechMode) ? body.speechMode : 'chatty', rate: isSpeechRate(body?.speechRate) ? body.speechRate : 'normal' };
+    const mode: SpeechMode = isSpeechMode(body?.speechMode) ? body.speechMode : 'chatty';
+    // An operator's test run (11/29, the owner: "no monologue while testing; pressing the mod's button each time is a chore"): only what is
+    // needed, the same as the owner's 必要な時だけ. A quieter choice of the owner's stays as it is.
+    let quiet = false;
+    try { quiet = this.parts.live.quietTask?.() === true; } catch { quiet = false; }
+    return { mode: quiet && mode === 'chatty' ? 'needed' : mode, rate: isSpeechRate(body?.speechRate) ? body.speechRate : 'normal' };
   }
 
   /** Only a change of rate sets the governor's numbers again (what she told is kept), so that a governor given by the wiring is left alone until then. */
