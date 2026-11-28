@@ -259,8 +259,7 @@ export interface MinecraftV2Hooks {
  * other surface). Same names, same input: only the descriptions differ.
  */
 export const V2_CONTROL_WORDS: ReadonlyArray<readonly [string, string, string]> = [
-  ['fca_complete', '完了条件を満たした時だけ、課題を終える。エンドラ討伐は、竜の死を見た時にすぐ出す（竜の体力が 0・エンドに竜がもういない・ベッド爆破の予約が「竜が倒れた」で終わった、のどれか）。'
-    + '体の記録（boss.verified）は、これを出した時に確かめられる。出す前の progress には出てこないので、見えるまで待っても終わらない。記録が足りなければ理由つきで断られるので、その理由に沿って続ける。'
+  ['fca_complete', '完了条件を満たした時だけ、課題を終える。エンドラ討伐は、竜の死（体力 0・エンドにいない・予約が「竜が倒れた」で終わった）を見たらすぐ出す（boss.verified はその時に確かめられ、前には見えない）。'
     + '要約は観測した事実で書く。', '公開の要約（空でない・2000字まで）'],
 ];
 /** The tools the mode declares, in this order and before the controls (`transientFcaTools`). */
