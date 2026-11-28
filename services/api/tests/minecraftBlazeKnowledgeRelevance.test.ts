@@ -23,4 +23,13 @@ describe('blaze knowledge requires a planned or observed blaze', () => {
     expect(stagesFor({ body: { state: { dimension: 'the_nether' }, threats: ['#41 blaze 6m'] } })).toEqual(['nether', 'blaze']);
     expect(stagesFor({ body: { state: { dimension: 'overworld' }, threats: ['#41 zombie 6m', '#42 skeleton 9m'] } })).toEqual(['prep']);
   });
+  it('tells the blaze fight to stay out of the spawner room, not to swing near zombified piglins, and to stop early (11/29 run)', () => {
+    const text = stageKnowledge({ body: { state: { dimension: 'the_nether' }, threats: ['#41 blaze 6m'] } }) ?? '';
+    expect(text).toContain('スポナーの部屋の中へは入らない');
+    expect(text).toContain('見えているブレイズが 1 体以下になってから pickup');
+    expect(text).toContain('ゾンビピグリン（部屋の近くをうろつく）は殴らない');
+    expect(text).toContain('被弾が続いたら');
+    expect(text).toContain('stopIf hpBelow 16');
+    expect(text).not.toContain('stopIf hpBelow 12');
+  });
 });
