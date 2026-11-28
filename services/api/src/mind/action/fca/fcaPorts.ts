@@ -281,6 +281,11 @@ export interface FcaModel {
 export interface FcaExternalTools {
   progress?: FcaProgressHooks;
   definitions: readonly FcaToolDefinition[];
+  /**
+   * Read tools only the goal's verification calls, never in the model's menu (11/29, Minecraft run 28): the LLM-centred mode offers the
+   * model three body tools, so the dragon's binding conditions (`mc.goal-evidence`) were "not_offered" and no kill could ever be verified.
+   */
+  verificationDefinitions?: readonly FcaToolDefinition[];
   /** Build and pin use-time metadata only when skill.read is offered. */
   skillIndex?(): string;
   /** A stop cannot acknowledge a partial outside effect whose native round has not committed. */

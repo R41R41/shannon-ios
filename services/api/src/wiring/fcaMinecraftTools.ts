@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto';
 import type { FcaExternalTools, FcaToolDefinition } from '../mind/action/fca/fcaPorts.js';
 import type { TaskStep } from '../mind/action/taskRuntime/taskRuntimePorts.js';
 import type { BodyPlanView, BodyTaskContext } from '../contracts/bodyControlContract.js';
+
+/** The body's skill that reads its own record of the goal (`mc.goal-evidence`: the dragon's kill witnessed, the milestones). */
+const GOAL_EVIDENCE_SKILL_NAME = 'goal-evidence';
 import { MC_ACT_TOOL, type ActInput, type ActKeep } from '../contracts/minecraftActContract.js';
 import type { KeptPromise } from '../mind/action/fca/fcaPlanTools.js';
 import { MC_PROBE_TOOL } from '../contracts/minecraftProbeContract.js';
@@ -122,6 +125,10 @@ export function fcaMinecraftTools(parts: { control: MinecraftControl; step: Task
     audiences: parts.gameplayAllowed?.() === true ? ['owner_alone', 'others'] : ['owner_alone'], surfaces: ['text'] });
   const bodyTools = parts.llmc ? llmcBodyDefinitions(skills, definition)
     : skills.map(skill => ({ ...definition(`mc.${skill.name}`, skill.description, skill.readOnly), nativeInputSchema: skill.inputSchema }));
+  // The body's own record of the goal (the dragon's kill), for the goal's verification only (11/29 run 28: the mode offered the model three
+  // tools and the verification found `mc.goal-evidence` not offered). The model is told it is not a tool of its own; it is not in its menu.
+  const verificationDefinitions = parts.llmc && bodyId && frame ? skills.filter(skill => skill.name === GOAL_EVIDENCE_SKILL_NAME && skill.readOnly)
+    .map(skill => ({ ...definition(`mc.${skill.name}`, skill.description, true), nativeInputSchema: skill.inputSchema })) : [];
   const contracts = parts.llmc && bodyId && frame ? createMinecraftContractRead({ scopeKey: step.scopeKey, taskId: step.taskId, bodyId,
     frame: () => { const current = control.frame(bodyId)?.poll; return current ? { connectionId: current.connectionId, skills: current.skills ?? [], observation: current.observation } : null; },
     boundBody: () => control.store.body(step.taskId), sourcesVisible: parts.sourcesVisible, ownerAlone: parts.ownerAlone, gameplayAllowed: parts.gameplayAllowed,
@@ -130,10 +137,11 @@ export function fcaMinecraftTools(parts: { control: MinecraftControl; step: Task
     ...bodyTools, ...(contracts?.definitions ?? [])] : [];
   // A body skill asks the lease with the body's resource just before its command (below); `minecraft.observe` has
 // no outside effect.
-  return { definitions, checkpoint: dragonLog.checkpoint, permitsItself: name => name.startsWith('mc.'), async execute(call) {
+  return { definitions, ...(verificationDefinitions.length ? { verificationDefinitions } : {}), checkpoint: dragonLog.checkpoint,
+    permitsItself: name => name.startsWith('mc.'), async execute(call) {
     call.signal.throwIfAborted();
     if (call.taskId !== step.taskId || call.scopeKey !== step.scopeKey || !parts.sourcesVisible()) throw new Error('FCA_SOURCE_WITHHELD');
-    const denied = authorizeMinecraftCall(definitions, call, parts);
+    const denied = authorizeMinecraftCall([...definitions, ...verificationDefinitions], call, parts);
     if (denied) return denied;
     if (!bodyId || !control.frame(bodyId)) return toolFailure('unavailable', 'マイクラの体の最新観測が届いていない。');
     if (call.name === MINECRAFT_CONTRACT_READ && contracts) return contracts.execute(call);
@@ -247,7 +255,7 @@ export function fcaMinecraftTools(parts: { control: MinecraftControl; step: Task
     const receipt = await control.command({ id, context, lease: step.lease, kind: 'skill',
       skill: current!.name, arguments: call.input as Record<string, unknown>, milliseconds: minecraftSkillMilliseconds(current!) }, call.signal);
     active.stepOutcome = 'acknowledged';
-    if (receipt.outcome === 'completed' && current!.name === 'goal-evidence') {
+    if (receipt.outcome === 'completed' && current!.name === GOAL_EVIDENCE_SKILL_NAME) {
       dragonLog.note(bodyId, receipt.result);
       try { parts.evidence?.(receipt.result); } catch { /* learning never fails a step */ }
     }
@@ -294,11 +302,15 @@ async function runLlmcCall(parts: { control: MinecraftControl; step: TaskStep; b
   return llmcResult(call.name, receipt, null, parts.fixes);
 }
 export function combineFcaTools(...ports: Array<FcaExternalTools | undefined>): FcaExternalTools {
-  return { definitions: ports.flatMap(port => port?.definitions ?? []), skillIndex: () => ports.map(port => port?.skillIndex?.(
+  const offers = (port: FcaExternalTools | undefined, name: string) => !!port
+    && (port.definitions.some(tool => tool.name === name) || (port.verificationDefinitions ?? []).some(tool => tool.name === name));
+  const verification = ports.flatMap(port => port?.verificationDefinitions ?? []);
+  return { definitions: ports.flatMap(port => port?.definitions ?? []), ...(verification.length ? { verificationDefinitions: verification } : {}),
+    skillIndex: () => ports.map(port => port?.skillIndex?.(
     ) ?? '').filter(Boolean).join('\n\n'),
     safeToAcknowledgeStop: () => ports.every(port => port?.safeToAcknowledgeStop?.() !== false),
-    permitsItself: name => ports.find(port => port?.definitions.some(tool => tool.name === name))?.permitsItself?.(name) === true, execute(call) {
-    const port = ports.find(port => port?.definitions.some(tool => tool.name === call.name));
+    permitsItself: name => ports.find(port => offers(port, name))?.permitsItself?.(name) === true, execute(call) {
+    const port = ports.find(port => offers(port, call.name));
     if (!port) throw new Error('FCA_TOOL_NOT_OFFERED');
       return port.execute(call);
   }, checkpoint: () => Object.assign({}, ...ports.map(port => port?.checkpoint?.() ?? {})) };

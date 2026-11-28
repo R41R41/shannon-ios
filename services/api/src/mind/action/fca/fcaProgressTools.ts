@@ -49,7 +49,7 @@ export function createFcaProgressTools(base: FcaExternalTools, options: {
     : JSON.parse(JSON.stringify(prior)) as FcaProgress;
   if (!validState(state)) throw new Error('FCA_PROGRESS_CHECKPOINT_INVALID');
   delete state.binding;
-  const readable = () => base.definitions.filter(tool => tool.effect === 'read' && tool.cost === 'none');
+  const readable = () => [...base.definitions, ...(base.verificationDefinitions ?? [])].filter(tool => tool.effect === 'read' && tool.cost === 'none');
   const eligible = (name: string) => readable().find(tool => tool.name === name);
   const binding = options.binding ? JSON.parse(JSON.stringify(options.binding)) as FcaGoalBinding : undefined;
   if (binding && (!text(binding.id, 160) || !validConditions(binding.conditions))) throw new Error('FCA_GOAL_BINDING_INVALID');
