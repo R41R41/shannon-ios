@@ -275,7 +275,7 @@ function unseenBedHold(end: EndView | null, what: string): string | null {
  * the angle is said beside the place, and what to do after a miss.
  */
 export const HIGH_ARC_DEGREES = 60;
-const ARC_WORDS = `仰角が ${HIGH_ARC_DEGREES}° を超える山なりは当たりにくい（実走: 83° で 5 射 0 命中、直射 7 射で 4 命中）。1 回外れたら同じ所から続けず、別の結晶か別の射点へ。射線が通る（仰角の低い）結晶を先に`;
+const ARC_WORDS = `仰角が ${HIGH_ARC_DEGREES}° を超える山なりは当たりにくい（実走: 83° で 5 射 0 命中、直射 7 射で 4 命中）。1 回外れたら同じ所から続けず、別の結晶か別の射点へ。射線が通る（仰角の低い）結晶を先に。仰角の低い射点は待っても出ない: 柱から 20〜40m 離れた開けた床へ go で歩くと出る（竜が飛んでいても座っていても、結晶は撃てる）`;
 export function crystalOpeningLine(end: EndView | null): string | null {
   const feet = end?.feet;
   const entries = (end?.crystals.openings ?? []).flatMap(crystal => (crystal.caged === true ? crystal.afterCageRemoved : crystal.positions)
@@ -297,7 +297,7 @@ export function crystalOpeningLine(end: EndView | null): string | null {
   const placed = new Set((end?.crystals.openings ?? []).filter(crystal => crystal.caged !== true && crystal.positions.length > 0).map(crystal => crystal.id));
   const unplaced = end?.crystals.openings ? (end.crystals.list ?? []).filter(crystal => crystal.caged !== true && !placed.has(crystal.id)).slice(0, 2)
     .map(crystal => `${crystal.id === null ? '' : `#${crystal.id} `}${place(crystal.position) ?? ''}`.trim()).filter(Boolean) : [];
-  const far = unplaced.length ? [`檻なし ${unplaced.join('・')} は今の床から射点なし（64m 以内の開けた床へ近づくと出る）`] : [];
+  const far = unplaced.length ? [`檻なし ${unplaced.join('・')} は今の床から射点なし（待っても出ない。64m 以内の開けた床へ go で近づくと出る）`] : [];
   const all = [...words, ...far];
   const arc = entries.some(({ shot }) => shot.pitchDeg !== null && Math.abs(shot.pitchDeg) > HIGH_ARC_DEGREES) ? `。${ARC_WORDS}` : '';
   return all.length ? `クリスタルの射点: ${all.join('・')}${arc}` : null;
