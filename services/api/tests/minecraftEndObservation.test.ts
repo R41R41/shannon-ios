@@ -67,7 +67,7 @@ describe('optional End observations as facts', () => {
         { id: 14, caged: false, positions: [] }, { id: 15, caged: false, positions: [shot(40, 58)] }] } });
     const line = crystalOpeningLine(end)!;
     expect(line.startsWith('クリスタルの射点: #15 撃てる位置 (40,70,12) 距離 58m・#13 檻つき')).toBe(true);
-    expect(line).toContain('檻なし #14 (-30,90,40) は今の床から射点なし（64m 以内の開けた床へ近づくと出る）');
+    expect(line).toContain('檻なし #14 (-30,90,40) は今の床から射点なし（待っても出ない。64m 以内の開けた床へ go で近づくと出る）');
     expect(line).not.toContain('#15 (30,90,40)');
   });
 
