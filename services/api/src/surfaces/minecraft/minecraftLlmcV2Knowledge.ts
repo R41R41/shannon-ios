@@ -192,6 +192,8 @@ export const V2_STAGES: Readonly<Record<StageId, string>> = Object.freeze({
     '- pickup target=#id（か名前）は、落とし物の前の石・土・普通の鉱石 1〜3 マスを体が自分で掘って近づいて拾う（結果に「途中で…を掘った」）: dig→walk を前に並べない。止まりに「掘って近づこうとして止まった …」が付いたら、その理由（溶岩・水・頭上の砂利・敵・ツルハシ無し）を直す。target 無しの pickup は掘らない（mine は自分で岩を掘って取りに行く）。',
     '- バケツを作ったら最初の水源ですぐ汲む（run61 は空のまま地上を通り、地下で 6 分探した帰りに死んだ）。',
     '- 水の隣を掘る時、体は開けると体に流れてくる水だけ先に塞いでから掘る。waterOk は泳いで渡る許可で、水の隣を掘る許可ではない。',
+    // 11/29: a long stretch of open water on a go's line is rowed across in a boat by the body (the server's boat MOD); short water and currents are sprint-swum.
+    '- 海・大きな湖・川を渡る時も go（waterOk）でよい。行く先の線上に開けた水が 30m 以上続くと、体がボートを作って乗り、向こう岸で降りて残りを歩く（作るのに板 5 枚か原木 2 本、作業台を持っていなければ板 9 枚か原木 3 本。原木か板を少し持っておく。足りない時は泳ぐ）。短い水と流れる水は体がダッシュ泳ぎで抜ける。',
     // run62 (11/5): the pickup's walk went onto the magma floor of a ruined portal; two deaths and the diamond pickaxe were lost there.
     '- 壊れたポータルの周りはマグマの床が多い。拾いに歩く前に、足元とその先のマグマを丸石か土で覆う（途中の足場の安全は保証されない）。立っている段は掘らない。',
     '- 夜明けの森のスケルトンとゾンビは、木の下の日陰では燃え残る（朝でも森の中は安全ではない）。',
